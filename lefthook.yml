@@ -10,3 +10,9 @@ pre-commit:
     mod:
       glob: "src/grille/claude-mod/**"
       run: npx --yes @anthropic-ai/claude-code@2.1.330 plugin test src/grille/claude-mod
+
+# The release notes are drafted from commit subjects, so each must be one they can read.
+commit-msg:
+  commands:
+    subject:
+      run: ../panoply-lib/release-notes.sh check-message {1}
