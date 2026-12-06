@@ -5,6 +5,7 @@ passages addressed to an AI agent withheld behind an id.
 The entry point. What Grille is and how it is used is `grillelib/help_text.py`'s USAGE,
 which `grille --help` prints; each job has its own module in grillelib/.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -26,7 +27,15 @@ from grillelib.store import store_dir  # noqa: E402,F401
 
 
 def main(argv=None, version=__version__):
-    return cli_main(argv, version)
+    try:
+        code = cli_main(argv, version)
+        sys.stdout.flush()      # a closed reader surfaces here, not in the interpreter's last flush
+        return code
+    except BrokenPipeError:
+        # The reader went away (`grille ... | head`); point stdout at nothing so the
+        # interpreter's final flush cannot raise again.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
 
 
 def cli():

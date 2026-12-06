@@ -72,7 +72,7 @@ def _read_pdf(p):
     try:
         # a hostile PDF can hold pdftotext for as long as it likes: bounded, and UTF-8 whatever the locale
         r = subprocess.run(["pdftotext", "-layout", "-enc", "UTF-8", str(p), "-"], capture_output=True,
-                           text=True, encoding="utf-8", errors="replace", timeout=TOOL_TIMEOUT)
+                           text=True, encoding="utf-8", errors="replace", timeout=TOOL_TIMEOUT, check=False)
     except subprocess.TimeoutExpired:
         sys.exit(f"grille: pdftotext ran past {TOOL_TIMEOUT}s on {p}")
     if r.returncode:
@@ -250,7 +250,8 @@ def render_pages(pdf, numbers, store):
         prefix = store / f"{Path(pdf).stem}-p{n}"
         try:
             r = subprocess.run(["pdftoppm", "-png", "-r", "110", "-f", str(n), "-l", str(n),
-                                "-singlefile", str(pdf), str(prefix)], capture_output=True, timeout=TOOL_TIMEOUT)
+                                "-singlefile", str(pdf), str(prefix)], capture_output=True, timeout=TOOL_TIMEOUT,
+                               check=False)
         except subprocess.TimeoutExpired:
             failed.append(n)
             continue

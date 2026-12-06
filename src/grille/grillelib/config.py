@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 import _embed as embed
+import _fsio as fsio
 import _settings as panoply
 
 
@@ -96,13 +97,8 @@ def load():
 
 
 def write_manifest(m):
-    d = home()
-    d.mkdir(parents=True, exist_ok=True)
-    path = d / "grille.json"
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(m, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(path)
-    return path
+    """grille.json whole or not at all, durably; a symlinked grille.json keeps its link and mode."""
+    return fsio.write_json(home() / "grille.json", m)
 
 
 def manifest_findings():
