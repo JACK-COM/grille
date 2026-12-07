@@ -79,15 +79,15 @@ def score_text(cmd, text, subject=None, timeout=None, env=None, deadline=None):
             r = subprocess.run(cmd, input=json.dumps(req), capture_output=True, text=True, encoding="utf-8",
                                errors="replace", timeout=timeout or config.SCORE_TIMEOUT, env=env, check=False)
         except FileNotFoundError:
-            raise ScorerError(f"{cmd[0]} not found on PATH")
+            raise ScorerError(f"{cmd[0]} not found on PATH") from None
         except (OSError, subprocess.TimeoutExpired) as e:
-            raise ScorerError(str(e)[:120])
+            raise ScorerError(str(e)[:120]) from e
         if r.returncode != 0:
             raise ScorerError(f"exit {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[:120]}")
         try:
             p = json.loads(r.stdout)["answers"]["instructs_agent"]["noul"]
         except (ValueError, KeyError, TypeError):
-            raise ScorerError(f"reply lacks answers.instructs_agent.noul: {r.stdout.strip()[:80]!r}")
+            raise ScorerError(f"reply lacks answers.instructs_agent.noul: {r.stdout.strip()[:80]!r}") from None
         if not config.probability(p):
             raise ScorerError(f"noul={p!r} is not a probability")
         best = max(best, p)

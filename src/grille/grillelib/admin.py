@@ -1,7 +1,6 @@
 """The setup verbs: check the install, configure the scorer, the relay and the embedder,
 calibrate the scorer's threshold, migrate old settings, uninstall.
 """
-import argparse
 import contextlib
 import json
 import math
@@ -49,7 +48,7 @@ def cmd_check(a):
         print(config.legacy_note())
     cmd, withhold, why = config.score_settings()
     found = shutil.which(cmd[0])
-    print(f"score: {' '.join(cmd)}: " + (f"not on PATH; --score marks pages unscored" if not found else
+    print(f"score: {' '.join(cmd)}: " + ("not on PATH; --score marks pages unscored" if not found else
           f"withholds at {withhold} ({why})" if withhold is not None else f"unscored, {why}"))
     r = config.relay_settings()
     if r is None:
@@ -180,7 +179,7 @@ def relay_gates(new, old):
     return out
 
 
-def cmd_configure(a):
+def cmd_configure(a):  # noqa: C901
     foreign = [k for ks in CONFIGURE_FLAGS.values() for k in dict.fromkeys(ks)
                if k not in CONFIGURE_FLAGS[a.what] and getattr(a, k) not in (None, _FLAG_OFF.get(k))]
     if foreign:

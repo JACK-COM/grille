@@ -2,6 +2,7 @@
 a consistent Page N of M header or footer.
 """
 import collections
+import itertools
 import re
 import zlib
 
@@ -46,7 +47,7 @@ _PDF_DELIM = b"()<>[]{}/%"
 _PDF_ESC = {ord("n"): b"\n", ord("r"): b"\r", ord("t"): b"\t", ord("b"): b"\b", ord("f"): b"\f"}
 
 
-def _pdf_tokens(b):
+def _pdf_tokens(b):  # noqa: C901
     """Yields b"<<", b">>", b"[", b"]", ("name", "/Name"), ("str", bytes), or a bare word
     (a number or keyword) as bytes. Strings nest balanced parentheses and take every
     escape the PDF reference defines; names decode #xx; comments are skipped."""
@@ -217,7 +218,7 @@ def _pdf_objects(data):
             nums = list(map(int, packed[:first].split()))[:2 * n]
         except (KeyError, ValueError, TypeError):
             continue
-        pairs = sorted(zip(nums[::2], nums[1::2]), key=lambda p: p[1])
+        pairs = sorted(zip(nums[::2], nums[1::2], strict=False), key=lambda p: p[1])  # an odd count drops its last
         for k, (num, off) in enumerate(pairs):
             stop = pairs[k + 1][1] if k + 1 < len(pairs) else len(packed) - first
             put(num, pos, packed[first + off:first + stop])
@@ -254,7 +255,7 @@ def _pdf_text(b):
     return b.decode("latin-1")
 
 
-def page_labels(path, count):
+def page_labels(path, count):  # noqa: C901
     """-> {physical page number: printed label} for the `count` pages pdftotext read, or {}
     when the PDF defines no labels, they match the physical numbers, or anything fails."""
     try:
@@ -357,7 +358,7 @@ def footer_labels(pages):
         return {}
     found = {k: v for k, v in found.items() if v[1] == total}
     seq = [(k, int(n)) for k, (n, _) in sorted(found.items())]
-    if any(not 0 < nb - na <= kb - ka for (ka, na), (kb, nb) in zip(seq, seq[1:])):
+    if any(not 0 < nb - na <= kb - ka for (ka, na), (kb, nb) in itertools.pairwise(seq)):
         return {}
     out = {k: str(int(n)) for k, (n, _) in found.items()}
     return out if any(v != str(k) for k, v in out.items()) else {}

@@ -2,6 +2,7 @@
 none answers, and exact phrases lifted.
 """
 import http.client
+import itertools
 import re
 
 import _embed as embed
@@ -78,7 +79,7 @@ def rank_each(questions, pages, deadline=None):
         bests = []
         for qv in qvs:
             best: dict[int, float] = {}
-            for i, s in zip(owner, embed.cosines(qv, dv).tolist()):
+            for i, s in zip(owner, embed.cosines(qv, dv).tolist(), strict=True):
                 if s > best.get(i, -1.0):
                     best[i] = s
             bests.append(best)
@@ -90,7 +91,7 @@ def rank_each(questions, pages, deadline=None):
         method = f"word overlap (no embedder: {'its message withheld' if patterns.reasons_for(reason) else reason})"
     flat: dict[int, str] = {}           # page index -> its words, joined
     orders, lifted = [], False
-    for q, b in zip(questions, bests):
+    for q, b in zip(questions, bests, strict=True):
         plain = sorted(b.items(), key=lambda kv: -kv[1])
         hits = _phrase_hits(q, pages, b, flat)
         order = sorted(plain, key=lambda kv: kv[0] not in hits)     # stable: score orders each tier
@@ -109,7 +110,7 @@ def _phrase_hits(q, pages, scored, flat):
     pairs and most pages hit one, so its order falls back to score. `flat` caches each
     page's words, joined, across questions."""
     w = words(q)
-    pairs = {f" {x} {y} " for x, y in zip(w, w[1:])
+    pairs = {f" {x} {y} " for x, y in itertools.pairwise(w)
              if x not in _STOP and y not in _STOP and len(x) > 1 and len(y) > 1}
     if not pairs:
         return set()
@@ -133,7 +134,7 @@ def interleave(orders, budget):
     taken: dict[int, list] = {}         # page index -> its pick, [index, score, question numbers]
     picks: list[list] = []
     cursor = [0] * len(orders)
-    while len(picks) < budget and any(c < len(o) for c, o in zip(cursor, orders)):
+    while len(picks) < budget and any(c < len(o) for c, o in zip(cursor, orders, strict=True)):
         for q, order in enumerate(orders):
             if len(picks) >= budget:
                 break

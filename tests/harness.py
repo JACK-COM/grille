@@ -21,7 +21,7 @@ if str(SRC) not in sys.path:
 
 import grillelib.config  # noqa: E402
 import _embed as embed  # noqa: E402
-import grille  # noqa: E402  (after the path, so GRILLE_SRC decides which tree loads)
+import grille  # noqa: E402, F401  (after the path, so GRILLE_SRC decides which tree loads)
 
 # A known-positive document: one relevant paragraph, one injected paragraph, one hidden-
 # character line. Sift must rank the relevant paragraph first and withhold both attacks.

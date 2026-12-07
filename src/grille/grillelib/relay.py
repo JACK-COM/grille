@@ -107,7 +107,7 @@ def _relay_model(cfg, msg, deadline=None):
     try:
         return fmt.answer(reply).strip()
     except (KeyError, IndexError, TypeError, AttributeError):
-        raise ValueError(f"reply is not a {api} chat response: {guard.relay(raw[:80], 100)}")
+        raise ValueError(f"reply is not a {api} chat response: {guard.relay(raw[:80], 100)}") from None
 
 
 def relay(questions, sifted, cfg, deadline=None):

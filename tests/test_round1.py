@@ -2,18 +2,16 @@
 import contextlib
 import io
 import json
-import os
 import socket
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from unittest import mock
 
 from tests.harness import GrilleCase, stub_scorer
 
 from grille import main  # noqa: E402
-from grillelib import config, documents, net, patterns, pipeline, store  # noqa: E402
+from grillelib import config, net, patterns, pipeline, store  # noqa: E402
 
 
 def run(argv):
