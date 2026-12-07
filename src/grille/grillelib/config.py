@@ -97,35 +97,17 @@ def write_manifest(m):
 
 
 def manifest_findings():
-    """Structural problems in grille.json, as lines; [] when clean or absent. An older
-    grille.json's embed section is named as moved rather than unknown."""
+    """Structural problems in grille.json, as lines; [] when clean or absent."""
     found = _manifest_schema.validate_file(home() / "grille.json", MANIFEST_SCHEMA)
-    if _legacy_embed() is not None:         # named by legacy_note instead, which is no problem
-        found = [f for f in found if not f.startswith("manifest: unknown key 'embed'")]
     return ["grille.json" + (f[len("manifest"):] if f.startswith("manifest") else ": " + f) for f in found]
-
-
-def legacy_note():
-    """A line while grille.json still holds Grille 0.2's embed section, else None."""
-    if _legacy_embed() is None:
-        return None
-    return f"note: grille.json's embed settings now belong in {panoply.path()}; `grille migrate` moves them"
-
-
-def _legacy_embed():
-    """The usable settings of grille.json's embed section from Grille 0.2, while it remains, else None."""
-    e = load().get("embed")
-    # never `venv`: a venv's .pth files run on import, so only a person names one (configure embedder --venv)
-    return {k: v for k, v in e.items() if k in embed.CONFIG_KEYS and k != "venv" and embed.usable(k, e)} \
-        if isinstance(e, dict) else None
 
 
 def embed_layers(data=None):
     """Grille's view of the embed settings, highest first: its own section of the Panoply
-    settings, then grille.json's older section until it is moved, then the top level."""
+    settings, then the top level."""
     data = panoply.load(check=False)[0] if data is None else data
     own = data.get("grille") if isinstance(data.get("grille"), dict) else {}
-    layers = [("grille", own.get("embed")), ("grille.json", _legacy_embed()), ("global", data.get("embed"))]
+    layers = [("grille", own.get("embed")), ("global", data.get("embed"))]
     return [(label, s) for label, s in layers if isinstance(s, dict) and s]
 
 
@@ -135,33 +117,6 @@ def apply_embed():
         return embed.apply_config(embed_layers())
     except Exception:                       # nothing in a settings file may stop a run
         return embed.apply_config(None)
-
-
-def migrate_embed():
-    """Move grille.json's older embed section into Grille's own section of the Panoply
-    settings, where a key already set there keeps its value, then drop it from grille.json.
-    Leaves both files alone when the Panoply settings cannot be read. Returns a line, or None."""
-    legacy = _legacy_embed()
-    if legacy is None:
-        return None
-    raw = load().get("embed")
-    with panoply.lock():
-        data, findings = panoply.load()
-        if panoply.unreadable(findings):
-            return f"note: {panoply.path()} cannot be read, so grille.json's embed settings stay put; fix it and rerun"
-        own = dict(panoply.layers("grille", "embed", data)).get("grille", {})
-        add = {k: v for k, v in legacy.items() if k not in own}
-        if add:
-            panoply.write_json(panoply.path(), panoply.edit(data, "embed", add, piece="grille"))
-    m = load()
-    m.pop("embed", None)
-    write_manifest(m)
-    kept = sorted(set(legacy) - set(add))
-    dropped = sorted(set(raw) - set(legacy))
-    return "\n".join([f"moved grille.json's embed settings into {panoply.path()}"
-                      + (f" ({', '.join(sorted(add))})" if add else " (nothing usable to move)")]
-                     + [f"note: kept Grille's own {', '.join(kept)} over grille.json's"] * bool(kept)
-                     + [f"note: dropped what Grille never read: {', '.join(dropped)}"] * bool(dropped))
 
 
 def write_schema():

@@ -1,5 +1,5 @@
 """The setup verbs: check the install, configure the scorer, the relay and the embedder,
-calibrate the scorer's threshold, migrate old settings, uninstall.
+calibrate the scorer's threshold, finish an upgrade, uninstall.
 """
 import contextlib
 import json
@@ -44,8 +44,6 @@ def cmd_check(a):
     shared = panoply.load()[1]
     for finding in shared:
         print(finding)
-    if config.legacy_note():
-        print(config.legacy_note())
     cmd, withhold, why = config.score_settings()
     found = shutil.which(cmd[0])
     print(f"score: {' '.join(cmd)}: " + ("not on PATH; --score marks pages unscored" if not found else
@@ -130,15 +128,7 @@ def _models_at(base, timeout=1.5):
 def cmd_migrate(a):
     """Every step an upgrade leaves for this machine, each a no-op once done. A release
     that needs a new step adds it here."""
-    try:
-        moved = config.migrate_embed()
-    except (OSError, TimeoutError) as e:
-        print(f"grille: could not move grille.json's embed settings ({e}); Grille still reads them", file=sys.stderr)
-        return 1
-    if moved and moved.startswith("note:"):  # the Panoply settings could not be read: nothing moved
-        print(f"grille: {moved[len('note: '):]}", file=sys.stderr)
-        return 1
-    print(moved or "migrate: nothing pending")
+    print("migrate: nothing pending")
     return 0
 
 
@@ -185,12 +175,6 @@ def cmd_configure(a):  # noqa: C901
     if foreign:
         flags = ", ".join("--" + ("global" if k == "shared" else k.replace("_", "-")) for k in dict.fromkeys(foreign))
         sys.exit(f"grille: {flags} {'is not a' if len(foreign) == 1 else 'are not'} {a.what} setting{'s' * (len(foreign) > 1)}")
-    try:
-        moved = config.migrate_embed()
-    except (OSError, TimeoutError) as e:
-        moved = f"warning: could not move grille.json's embed settings ({e}); Grille still reads them"
-    if moved:
-        print(moved, file=sys.stderr)
     if a.what == "embedder":
         return _configure_embedder(a)
     m = config.load()
@@ -425,7 +409,7 @@ def _guide(a):
 
 
 VERBS = (
-    Verb("migrate", "finish an upgrade: move older settings to where this version keeps them; safe to run any time",
+    Verb("migrate", "finish an upgrade: whatever a release needs from this machine; safe to run any time",
          cmd_migrate, nag=False),
     Verb("check", "positive check: poppler, embedder, scorer, relay, settings, store", cmd_check, nag=False),
     Verb("configure", "write a setting to grille.json, or the embedder's to ~/.panoply/config.json",

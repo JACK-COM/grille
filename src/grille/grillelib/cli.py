@@ -77,8 +77,6 @@ def main(argv=None, version=""):
             print(f"grille: {config.RELAY_SETUP}", file=sys.stderr)
         if config.manifest_findings():
             print("grille: grille.json has problems; `grille check` lists them", file=sys.stderr)
-        if config.legacy_note():
-            print(f"grille: {config.legacy_note()}", file=sys.stderr)
     return a.fn(a) or 0
 
 
