@@ -17,6 +17,20 @@ class EmbedderTest(GrilleCase):
     """Grille's own embed section over the global one, under the environment, the guarded
     move of an older grille.json's embed section, and refused foreign flags."""
 
+    def test_a_link_planted_at_the_lock_is_refused_without_a_traceback(self):
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(embed.settings(**{n: getattr(embed, n) for n in ("MODEL", "OLLAMA", "AUTOSTART", "VENV")}))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            cfg = panoply.path()
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            victim = cfg.parent / "victim"
+            victim.write_text("keep")
+            cfg.with_name(cfg.name + ".lock").symlink_to(victim)
+            with self.assertRaises(SystemExit) as e:
+                main(["configure", "embedder", "--no-autostart"])
+            self.assertIn("grille: not written", str(e.exception.code))
+            self.assertEqual(victim.read_text(), "keep")
+
     def test_embed_settings(self):
         """Every layer of the embed settings, end to end."""
         with contextlib.ExitStack() as stack:

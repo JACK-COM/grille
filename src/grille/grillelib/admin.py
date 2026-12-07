@@ -303,7 +303,7 @@ def _configure_embedder(a):
             return panoply.edit(data, "embed", changes, clearing, a.reset, None if a.shared else "grille")
         try:
             written = panoply.update(change)
-        except TimeoutError as e:
+        except (TimeoutError, OSError) as e:   # OSError: a full disk, or a link planted at the lock
             sys.exit(f"grille: not written: {e}")
         if problems:
             sys.exit(f"grille: {problems[0]}\nfix it, or pass --reset to start the file over "

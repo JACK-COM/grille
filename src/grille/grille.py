@@ -34,7 +34,8 @@ def main(argv=None, version=__version__):
     except BrokenPipeError:
         # The reader went away (`grille ... | head`); point stdout at nothing so the
         # interpreter's final flush cannot raise again.
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        with open(os.devnull, "w") as null:
+            os.dup2(null.fileno(), sys.stdout.fileno())
         return 0
 
 

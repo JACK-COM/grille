@@ -37,5 +37,5 @@ check_untyped_defs = true
 
 [[tool.mypy.overrides]]
 # Followed for their signatures only; _embed's relative import works only under the package.
-module = ["_embed", "_guard", "_manifest_schema", "_scorer_contract", "_settings", "_web"]
+module = ["_embed", "_guard", "_manifest_schema", "_scorer_contract", "_settings", "_web", "_fsio"]
 follow_imports = "skip"
