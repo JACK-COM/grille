@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-__version__ = "0.7.4"
+__version__ = "0.7.5"
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:      # grillelib and the panoply-lib copies, installed flat or not;
     sys.path.append(str(HERE))     # appended, so a caller's own modules keep their names
