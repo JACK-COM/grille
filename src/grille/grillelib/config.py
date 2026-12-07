@@ -8,6 +8,7 @@ from pathlib import Path
 
 import _embed as embed
 import _fsio as fsio
+import _manifest_schema
 import _settings as panoply
 
 
@@ -76,12 +77,6 @@ RELAY_SETUP = ("--decipher is not set up: name a chat model with `grille configu
                "or turn it off with `grille configure relay --off`")
 
 
-def _schema_lib():
-    """The shared checker, panoply-lib's copy beside grille.py, which puts its directory on
-    the path however Grille is installed."""
-    import _manifest_schema
-    return _manifest_schema
-
 
 def home():
     return Path(os.environ.get("GRILLE_HOME") or Path.home() / ".grille").expanduser()
@@ -104,7 +99,7 @@ def write_manifest(m):
 def manifest_findings():
     """Structural problems in grille.json, as lines; [] when clean or absent. An older
     grille.json's embed section is named as moved rather than unknown."""
-    found = _schema_lib().validate_file(home() / "grille.json", MANIFEST_SCHEMA)
+    found = _manifest_schema.validate_file(home() / "grille.json", MANIFEST_SCHEMA)
     if _legacy_embed() is not None:         # named by legacy_note instead, which is no problem
         found = [f for f in found if not f.startswith("manifest: unknown key 'embed'")]
     return ["grille.json" + (f[len("manifest"):] if f.startswith("manifest") else ": " + f) for f in found]
@@ -170,7 +165,7 @@ def migrate_embed():
 
 
 def write_schema():
-    return _schema_lib().write_schema(MANIFEST_SCHEMA, home() / "grille.schema.json")
+    return _manifest_schema.write_schema(MANIFEST_SCHEMA, home() / "grille.schema.json")
 
 
 def probability(v):
