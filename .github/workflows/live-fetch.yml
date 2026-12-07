@@ -3,8 +3,10 @@
 # child dying of SIGSEGV after urllib's macOS proxy lookup on a remote http fetch) did
 # not reproduce on GitHub's macOS runner, so the regression guard is the selftest, which
 # fails any request that reaches the default opener; this job is the live smoke test.
-# It needs the network and a third-party host, so it runs weekly, on demand, and when
-# the source changes, apart from the selftest. Read-only like the selftest.
+# The PDF is this repo's own fixture: raw.githubusercontent.com answers plain http with a
+# 301 to https, so the first request is still a remote http fetch through the proxy lookup.
+# It needs the network, so it runs weekly, on demand, and when the source changes, apart
+# from the selftest. Read-only like the selftest.
 name: live-fetch
 
 on:
@@ -13,7 +15,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["src/grille/**"]
+    paths: ["src/grille/**", "tests/fixtures/live-fetch.pdf"]
 
 permissions:
   contents: read
@@ -23,7 +25,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 10
     env:
-      URL: http://tctcds.seaplaneops.com/e4wer34.pdf
+      URL: http://raw.githubusercontent.com/JACK-COM/grille/main/tests/fixtures/live-fetch.pdf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
