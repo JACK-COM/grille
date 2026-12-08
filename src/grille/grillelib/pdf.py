@@ -47,7 +47,7 @@ _PDF_DELIM = b"()<>[]{}/%"
 _PDF_ESC = {ord("n"): b"\n", ord("r"): b"\r", ord("t"): b"\t", ord("b"): b"\b", ord("f"): b"\f"}
 
 
-def _pdf_tokens(b):  # noqa: C901
+def _pdf_tokens(b):
     """Yields b"<<", b">>", b"[", b"]", ("name", "/Name"), ("str", bytes), or a bare word
     (a number or keyword) as bytes. Strings nest balanced parentheses and take every
     escape the PDF reference defines; names decode #xx; comments are skipped."""
@@ -73,36 +73,8 @@ def _pdf_tokens(b):  # noqa: C901
             yield ("name", "/" + raw.decode("latin-1"))
             i = j
         elif c == 0x28:                                      # (string)
-            out, depth, i = bytearray(), 1, i + 1
-            while i < n:
-                c = b[i]
-                if c == 0x5C and i + 1 < n:                  # backslash escape
-                    e = b[i + 1]
-                    if e in _PDF_ESC:
-                        out += _PDF_ESC[e]
-                        i += 2
-                    elif 0x30 <= e <= 0x37:                  # \ddd, one to three octal digits
-                        j = i + 1
-                        while j < min(i + 4, n) and 0x30 <= b[j] <= 0x37:
-                            j += 1
-                        out.append(int(b[i + 1:j], 8) & 0xFF)
-                        i = j
-                    elif e in b"\r\n":                       # a line continuation adds nothing
-                        i += 3 if b[i + 1:i + 3] == b"\r\n" else 2
-                    else:
-                        out.append(e)
-                        i += 2
-                    continue
-                if c == 0x28:
-                    depth += 1
-                elif c == 0x29:
-                    depth -= 1
-                    if not depth:
-                        i += 1
-                        break
-                out.append(c)
-                i += 1
-            yield ("str", bytes(out))
+            text, i = _pdf_string(b, i + 1)
+            yield ("str", text)
         elif c == 0x3C:                                      # <hex string>
             j = b.find(b">", i)
             if j < 0:
@@ -119,6 +91,42 @@ def _pdf_tokens(b):  # noqa: C901
                 continue
             yield b[i:j]
             i = j
+
+
+def _pdf_string(b, i):
+    """The bytes of the literal string whose body starts at `i` (past its `(`), and the
+    index past its closing `)`: nested parentheses balance, and every escape the PDF
+    reference defines is decoded."""
+    out, depth, n = bytearray(), 1, len(b)
+    while i < n:
+        c = b[i]
+        if c == 0x5C and i + 1 < n:                  # backslash escape
+            e = b[i + 1]
+            if e in _PDF_ESC:
+                out += _PDF_ESC[e]
+                i += 2
+            elif 0x30 <= e <= 0x37:                  # \ddd, one to three octal digits
+                j = i + 1
+                while j < min(i + 4, n) and 0x30 <= b[j] <= 0x37:
+                    j += 1
+                out.append(int(b[i + 1:j], 8) & 0xFF)
+                i = j
+            elif e in b"\r\n":                       # a line continuation adds nothing
+                i += 3 if b[i + 1:i + 3] == b"\r\n" else 2
+            else:
+                out.append(e)
+                i += 2
+            continue
+        if c == 0x28:
+            depth += 1
+        elif c == 0x29:
+            depth -= 1
+            if not depth:
+                i += 1
+                break
+        out.append(c)
+        i += 1
+    return bytes(out), i
 
 
 def _pdf_value(t, i, depth=0):
@@ -255,7 +263,7 @@ def _pdf_text(b):
     return b.decode("latin-1")
 
 
-def page_labels(path, count):  # noqa: C901
+def page_labels(path, count):
     """-> {physical page number: printed label} for the `count` pages pdftotext read, or {}
     when the PDF defines no labels, they match the physical numbers, or anything fails."""
     try:
@@ -309,24 +317,31 @@ def page_labels(path, count):  # noqa: C901
             kids = deref(v.get("/Kids"))
             if isinstance(kids, list):
                 todo += kids
-        ranges.sort(key=lambda r: r[0])
-        out = {}
-        for k, (start, spec) in enumerate(ranges):
-            spec = spec if isinstance(spec, dict) else {}
-            first = spec.get("/St", 1)
-            if not isinstance(first, int) or not 1 <= first <= 1_000_000:
-                continue
-            prefix = spec.get("/P", b"")
-            prefix = _pdf_text(prefix) if isinstance(prefix, bytes) else ""
-            stop = ranges[k + 1][0] if k + 1 < len(ranges) else count
-            for i in range(start, min(stop, count)):
-                num = _label(spec.get("/S"), first + i - start)
-                lab = None if num is None else prefix + num
-                if lab and _LABEL_OK.fullmatch(lab) and not patterns.reasons_for(lab):
-                    out[i + 1] = lab
+        out = _labels_from_ranges(ranges, count)
         return out if any(v != str(k) for k, v in out.items()) else {}
     except Exception:  # noqa: BLE001  a label is a convenience; no PDF may fail a sift over it
         return {}
+
+
+def _labels_from_ranges(ranges, count):
+    """{physical page number: label} from the number tree's (first page index, label dict)
+    ranges, for the first `count` pages; a label that reads like an instruction is dropped."""
+    ranges.sort(key=lambda r: r[0])
+    out = {}
+    for k, (start, spec) in enumerate(ranges):
+        spec = spec if isinstance(spec, dict) else {}
+        first = spec.get("/St", 1)
+        if not isinstance(first, int) or not 1 <= first <= 1_000_000:
+            continue
+        prefix = spec.get("/P", b"")
+        prefix = _pdf_text(prefix) if isinstance(prefix, bytes) else ""
+        stop = ranges[k + 1][0] if k + 1 < len(ranges) else count
+        for i in range(start, min(stop, count)):
+            num = _label(spec.get("/S"), first + i - start)
+            lab = None if num is None else prefix + num
+            if lab and _LABEL_OK.fullmatch(lab) and not patterns.reasons_for(lab):
+                out[i + 1] = lab
+    return out
 
 
 _PAGE_OF = re.compile(r"\bPage\s+(\d{1,5})\s+of\s+(\d{1,5})\b", re.I)
