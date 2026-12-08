@@ -325,7 +325,7 @@ def page_labels(path, count):  # noqa: C901
                 if lab and _LABEL_OK.fullmatch(lab) and not patterns.reasons_for(lab):
                     out[i + 1] = lab
         return out if any(v != str(k) for k, v in out.items()) else {}
-    except Exception:       # a label is a convenience; no PDF may fail a sift over it
+    except Exception:  # noqa: BLE001  a label is a convenience; no PDF may fail a sift over it
         return {}
 
 

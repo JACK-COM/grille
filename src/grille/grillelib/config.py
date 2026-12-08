@@ -118,7 +118,7 @@ def apply_embed():
     """Put Grille's embed settings into the embedder, under the environment."""
     try:
         return embed.apply_config(embed_layers())
-    except Exception:                       # nothing in a settings file may stop a run
+    except Exception:  # noqa: BLE001  nothing in a settings file may stop a run
         return embed.apply_config(None)
 
 

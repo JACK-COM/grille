@@ -37,7 +37,7 @@ def cmd_check(a):
         sources = embed.apply_config(config.embed_layers())
         name, model = embed.resolve_backend()
         print(f"embedder: {name} ({model}" + (f"; {sources['model'][1]})" if name == "ollama" else ")"))
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001  a check reports any embedder failure and goes on
         print(f"embedder: none reachable ({str(e).splitlines()[0][:80]}); sift falls back to word overlap")
     for finding in config.manifest_findings():
         print(finding)
