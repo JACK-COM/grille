@@ -4,6 +4,7 @@ import io
 import json
 import os
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from tests.harness import GrilleCase
@@ -30,6 +31,18 @@ class EmbedderTest(GrilleCase):
                 main(["configure", "embedder", "--no-autostart"])
             self.assertIn("grille: not written", str(e.exception.code))
             self.assertEqual(victim.read_text(), "keep")
+
+    def test_check_reports_the_embedder_sift_falls_back_to(self):
+        """Settings sift cannot read fall back to the shipped ones; check must say the same."""
+        out = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(embed.settings(**{n: getattr(embed, n) for n in ("MODEL", "OLLAMA", "AUTOSTART", "VENV")}))
+            stack.enter_context(contextlib.redirect_stdout(out))
+            stack.enter_context(mock.patch("grillelib.config.embed_layers", side_effect=ValueError("bad settings")))
+            stack.enter_context(mock.patch.object(embed, "resolve_backend", return_value=("onnx", "m")))
+            main(["check"])
+        self.assertIn("embedder: onnx (m)", out.getvalue())
+        self.assertNotIn("none reachable", out.getvalue())
 
     def test_embed_settings(self):
         """Every layer of the embed settings, end to end."""
