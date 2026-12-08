@@ -3,7 +3,7 @@ import unittest
 import zlib
 
 from tests.harness import GrilleCase, tiny_pdf
-from grillelib.pdf import _label, _pdf_tokens, footer_labels, page_labels  # noqa: E402
+from grillelib.pdf import _label, _pdf_tokens, footer_labels, page_labels
 
 
 def _labelled_pdf(packed):

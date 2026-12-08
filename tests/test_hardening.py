@@ -15,7 +15,7 @@ from unittest import mock
 
 from tests.harness import GrilleCase
 
-from grille import main  # noqa: E402
+from grille import main
 
 
 def run(argv, stdin="yes\n"):

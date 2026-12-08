@@ -6,7 +6,7 @@ import unittest
 import _scorer_contract as contract
 
 from tests.harness import GrilleCase
-from grillelib.score import score_text  # noqa: E402
+from grillelib.score import score_text
 
 
 class ContractTest(GrilleCase):

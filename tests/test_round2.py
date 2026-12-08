@@ -4,7 +4,7 @@ import zlib
 
 from tests.harness import GrilleCase
 
-from grillelib import chunk, documents, htmltext, pdf, screen, store  # noqa: E402
+from grillelib import chunk, documents, htmltext, pdf, screen, store
 
 
 class Round2(GrilleCase):

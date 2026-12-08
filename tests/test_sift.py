@@ -2,10 +2,10 @@
 import unittest
 
 from tests.harness import GrilleCase
-from grillelib.documents import acquire  # noqa: E402
-from grillelib.question import SPLIT_MAX, tags, split_prompt, topic_parts  # noqa: E402
-from grillelib.rank import _phrase_hits, interleave, rank, rank_each  # noqa: E402
-from grillelib.relay import verbatim  # noqa: E402
+from grillelib.documents import acquire
+from grillelib.question import SPLIT_MAX, tags, split_prompt, topic_parts
+from grillelib.rank import _phrase_hits, interleave, rank, rank_each
+from grillelib.relay import verbatim
 
 
 class SiftTest(GrilleCase):

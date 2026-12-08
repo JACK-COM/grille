@@ -2,9 +2,9 @@
 import unittest
 
 from tests.harness import GrilleCase
-from grillelib.htmltext import _Text  # noqa: E402
-from grillelib.screen import screen  # noqa: E402
-from grillelib.store import store_dir  # noqa: E402
+from grillelib.htmltext import _Text
+from grillelib.screen import screen
+from grillelib.store import store_dir
 
 
 class HtmlTest(GrilleCase):

@@ -1,7 +1,7 @@
 """Findings of Grille's fourth blind red-team round (no high severity left), each failing before its fix."""
 from tests.harness import GrilleCase
 
-from grillelib import docs, documents, htmltext, pipeline, store  # noqa: E402
+from grillelib import docs, documents, htmltext, pipeline, store
 
 
 class Round4(GrilleCase):

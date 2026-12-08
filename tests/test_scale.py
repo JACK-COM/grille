@@ -7,9 +7,9 @@ from unittest import mock
 
 from tests.harness import GrilleCase
 
-import _embed as embed  # noqa: E402
-import _web as web  # noqa: E402
-from grillelib import config, pipeline, rank, store, vcache  # noqa: E402
+import _embed as embed
+import _web as web
+from grillelib import config, pipeline, rank, store, vcache
 
 
 class Scale(GrilleCase):

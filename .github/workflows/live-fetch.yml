@@ -51,5 +51,5 @@ jobs:
         # of the PDF came back as text is the property under test
         run: |
           set -o pipefail
-          python src/grille/grille.py fetch "$URL" --ask "What is the maximum continuous rating?" --pages 1 | tee out.txt
+          python src/grille/grille.py fetch "$URL" --ask "What is this fixture for?" --pages 1 | tee out.txt
           grep -q "read as pdf" out.txt && grep -q "^## page " out.txt

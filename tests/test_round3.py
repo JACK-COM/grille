@@ -4,7 +4,7 @@ import time
 
 from tests.harness import GrilleCase
 
-from grillelib import documents, htmltext, screen, store  # noqa: E402
+from grillelib import documents, htmltext, screen, store
 
 
 class Round3(GrilleCase):

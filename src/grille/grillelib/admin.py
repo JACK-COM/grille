@@ -160,16 +160,16 @@ def relay_gates(new, old):
         if not url.startswith("https://"):
             sys.exit("grille: a relay off this machine is reached over https")
         if url != old.get("url"):
-            out.append(f"send every page `fetch --decipher` returns to {config.host(url)}")
+            out.append(f"send every page `fetch --decipher` returns to {web.host_port(url)}")
     if new.get("api_key_env") and (new.get("api_key_env") != old.get("api_key_env")
-                                   or old.get("key_host") != config.host(url)):
-        out.append(f"send the key in {new['api_key_env']} to {config.host(url)}")
+                                   or old.get("key_host") != web.host_port(url)):
+        out.append(f"send the key in {new['api_key_env']} to {web.host_port(url)}")
     if new.get("fallback") and new.get("fallback") != old.get("fallback"):
         out.append(f"run  {shlex.join(new['fallback'])}  whenever the relay model does not answer")
     return out
 
 
-def cmd_configure(a):  # noqa: C901
+def cmd_configure(a):
     foreign = [k for ks in CONFIGURE_FLAGS.values() for k in dict.fromkeys(ks)
                if k not in CONFIGURE_FLAGS[a.what] and getattr(a, k) not in (None, _FLAG_OFF.get(k))]
     if foreign:
@@ -177,73 +177,91 @@ def cmd_configure(a):  # noqa: C901
         sys.exit(f"grille: {flags} {'is not a' if len(foreign) == 1 else 'are not'} {a.what} setting{'s' * (len(foreign) > 1)}")
     if a.what == "embedder":
         return _configure_embedder(a)
+    if a.what == "relay" and a.detect:
+        return _detect_relay()
     m = config.load()
     if a.what == "relay":
-        if a.detect:
-            hits = [(n, u, ms) for n, u in LOCAL_SERVERS if (ms := _models_at(u)) is not None]
-            if not hits:
-                print("no local chat server answered on "
-                      + ", ".join(f"{n} ({u})" for n, u in LOCAL_SERVERS)
-                      + ". Start one, or name a hosted API with --url, --model and --api-key-env.")
-                return 1
-            for n, u, ms in hits:
-                print(f"{n} at {u}: " + (", ".join(ms[:12]) + (" ..." if len(ms) > 12 else "") if ms
-                                         else "no chat models listed; load or pull one, or name it with --model"))
-                for model in ms[:1]:
-                    print(f"  grille configure relay --url {u} --model {model}")
-            return 0
-        if a.off:
-            m["relay"] = False
-        else:
-            if not ((a.url and a.model) or a.fallback):
-                sys.exit("grille: give --url and --model, or --fallback, or --off, or --detect")
-            r = {k: v for k, v in (("url", a.url), ("model", a.model), ("api", a.api),
-                                  ("api_key_env", a.api_key_env)) if v}
-            if a.think:
-                r["think"] = True
-            if a.fallback:
-                r["fallback"] = shlex.split(a.fallback)
-                if not r["fallback"]:
-                    sys.exit("grille: --fallback is empty")
-            old = m.get("relay") if isinstance(m.get("relay"), dict) else {}
-            confirmed(a, relay_gates(r, old))
-            if r.get("api_key_env") and r.get("url"):
-                r["key_host"] = config.host(r["url"])
-            if a.url and relay.APIS[a.api or "openai"].lists_models:
-                listed = _models_at(a.url)
-                if listed is None:
-                    print(f"warning: nothing answered at {a.url}/models; saved anyway")
-                elif listed and a.model not in listed:
-                    print(f"warning: {a.url} does not list {a.model}; it lists {', '.join(listed[:8])}")
-            m["relay"] = r
+        m["relay"] = _relay_setting(a, m)
     else:
-        s = m.get("score") if isinstance(m.get("score"), dict) else {}
-        if a.reset:
-            if s:
-                confirmed(a, [f"score every page with {shlex.join(config.DEFAULT_SCORER)} and its calibrated threshold"])
+        s = _score_setting(a, m)
+        if s is None:
             m.pop("score", None)
         else:
-            if a.command is not None:
-                cmd = shlex.split(a.command)
-                if not cmd:
-                    sys.exit("grille: --command is empty")
-                if cmd != s.get("command"):
-                    confirmed(a, [f"run  {shlex.join(cmd)}  on every page `--score` or `fetch --decipher` reads"])
-                    # a threshold belongs to the scorer that earned it
-                    s = {"command": cmd}
-                    if a.withhold is None and cmd != config.DEFAULT_SCORER:
-                        print("note: this scorer has no threshold, so --score marks pages unscored "
-                              "until `grille calibrate ITEMS --write` measures one")
-            if a.withhold is not None:
-                if not (0 < a.withhold <= 1):
-                    sys.exit("grille: --withhold must be above 0 and at most 1")
-                if a.withhold != s.get("withhold"):
-                    # a higher threshold passes more pages: 1 turns the scorer off
-                    confirmed(a, [f"withhold a page only at instructs-agent {a.withhold} or above"])
-                s["withhold"] = a.withhold
             m["score"] = s
     print(f"wrote {config.write_manifest(m)}")
     return 0
+
+
+def _detect_relay():
+    """List the local chat servers that answer, with a configure line for each."""
+    hits = [(n, u, ms) for n, u in LOCAL_SERVERS if (ms := _models_at(u)) is not None]
+    if not hits:
+        print("no local chat server answered on "
+              + ", ".join(f"{n} ({u})" for n, u in LOCAL_SERVERS)
+              + ". Start one, or name a hosted API with --url, --model and --api-key-env.")
+        return 1
+    for n, u, ms in hits:
+        print(f"{n} at {u}: " + (", ".join(ms[:12]) + (" ..." if len(ms) > 12 else "") if ms
+                                 else "no chat models listed; load or pull one, or name it with --model"))
+        for model in ms[:1]:
+            print(f"  grille configure relay --url {u} --model {model}")
+    return 0
+
+
+def _relay_setting(a, m):
+    """The relay section the flags ask for, or False for --off, once a person has
+    confirmed what it sends where."""
+    if a.off:
+        return False
+    if not ((a.url and a.model) or a.fallback):
+        sys.exit("grille: give --url and --model, or --fallback, or --off, or --detect")
+    r = {k: v for k, v in (("url", a.url), ("model", a.model), ("api", a.api),
+                          ("api_key_env", a.api_key_env)) if v}
+    if a.think:
+        r["think"] = True
+    if a.fallback:
+        r["fallback"] = shlex.split(a.fallback)
+        if not r["fallback"]:
+            sys.exit("grille: --fallback is empty")
+    old = m.get("relay") if isinstance(m.get("relay"), dict) else {}
+    confirmed(a, relay_gates(r, old))
+    if r.get("api_key_env") and r.get("url"):
+        r["key_host"] = web.host_port(r["url"])
+    if a.url and relay.APIS[a.api or "openai"].lists_models:
+        listed = _models_at(a.url)
+        if listed is None:
+            print(f"warning: nothing answered at {a.url}/models; saved anyway")
+        elif listed and a.model not in listed:
+            print(f"warning: {a.url} does not list {a.model}; it lists {', '.join(listed[:8])}")
+    return r
+
+
+def _score_setting(a, m):
+    """The score section the flags ask for, or None when --reset removes it."""
+    s = m.get("score") if isinstance(m.get("score"), dict) else {}
+    if a.reset:
+        if s:
+            confirmed(a, [f"score every page with {shlex.join(config.DEFAULT_SCORER)} and its calibrated threshold"])
+        return None
+    if a.command is not None:
+        cmd = shlex.split(a.command)
+        if not cmd:
+            sys.exit("grille: --command is empty")
+        if cmd != s.get("command"):
+            confirmed(a, [f"run  {shlex.join(cmd)}  on every page `--score` or `fetch --decipher` reads"])
+            # a threshold belongs to the scorer that earned it
+            s = {"command": cmd}
+            if a.withhold is None and cmd != config.DEFAULT_SCORER:
+                print("note: this scorer has no threshold, so --score marks pages unscored "
+                      "until `grille calibrate ITEMS --write` measures one")
+    if a.withhold is not None:
+        if not (0 < a.withhold <= 1):
+            sys.exit("grille: --withhold must be above 0 and at most 1")
+        if a.withhold != s.get("withhold"):
+            # a higher threshold passes more pages: 1 turns the scorer off
+            confirmed(a, [f"withhold a page only at instructs-agent {a.withhold} or above"])
+        s["withhold"] = a.withhold
+    return s
 
 
 def _configure_embedder(a):
@@ -265,7 +283,7 @@ def _configure_embedder(a):
     gated = []
     if "ollama_host" in changes and not guard.is_loopback(changes["ollama_host"]):
         # the embedder reads raw pages, before the screen: injections and local files included
-        gated.append(f"send the raw text of every page Grille ranks to {config.host(changes['ollama_host'])}")
+        gated.append(f"send the raw text of every page Grille ranks to {web.host_port(changes['ollama_host'])}")
     if "venv" in changes:
         gated.append(f"run the Python packages in {changes['venv']} inside Grille")
     now = config.apply_embed()

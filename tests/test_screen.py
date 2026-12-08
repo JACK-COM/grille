@@ -3,11 +3,11 @@ import re
 import unittest
 
 from tests.harness import GrilleCase
-from grillelib.chunk import chunk_text  # noqa: E402
-from grillelib.htmltext import HIDDEN, _Text  # noqa: E402
-from grillelib.patterns import BLOCK_CAP, reasons_for  # noqa: E402
-from grillelib.screen import screen  # noqa: E402
-from grillelib.store import store_dir  # noqa: E402
+from grillelib.chunk import chunk_text
+from grillelib.htmltext import HIDDEN, _Text
+from grillelib.patterns import BLOCK_CAP, reasons_for
+from grillelib.screen import screen
+from grillelib.store import store_dir
 
 
 class ScreenTest(GrilleCase):

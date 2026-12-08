@@ -6,8 +6,8 @@ import os
 import unittest
 
 from tests.harness import GrilleCase
-import _embed as embed  # noqa: E402
-from grillelib.admin import cmd_uninstall  # noqa: E402
+import _embed as embed
+from grillelib.admin import cmd_uninstall
 
 
 class UninstallTest(GrilleCase):

@@ -10,8 +10,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from tests.harness import GrilleCase, stub_scorer
 
-from grille import main  # noqa: E402
-from grillelib import config, net, patterns, pipeline, store  # noqa: E402
+from grille import main
+from grillelib import config, net, patterns, pipeline, store
 
 
 def run(argv):

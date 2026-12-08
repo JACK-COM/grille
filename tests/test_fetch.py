@@ -11,12 +11,12 @@ import urllib.error
 import urllib.request
 
 from tests.harness import GrilleCase, tiny_pdf
-from grille import main  # noqa: E402
-from grillelib.config import load, write_manifest  # noqa: E402
-from grillelib.documents import acquire  # noqa: E402
-from grillelib.documents import of_fetched  # noqa: E402
-from grillelib.net import DROPPED, decode, dropped_path, fetch, save_fetched, verify  # noqa: E402
-from grillelib.store import store_dir  # noqa: E402
+from grille import main
+from grillelib.config import load, write_manifest
+from grillelib.documents import acquire
+from grillelib.documents import of_fetched
+from grillelib.net import DROPPED, decode, dropped_path, fetch, save_fetched, verify
+from grillelib.store import store_dir
 
 
 class FetchTest(GrilleCase):

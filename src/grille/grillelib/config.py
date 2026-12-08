@@ -99,7 +99,10 @@ def write_manifest(m):
 def manifest_findings():
     """Structural problems in grille.json, as lines; [] when clean or absent."""
     found = _manifest_schema.validate_file(home() / "grille.json", MANIFEST_SCHEMA)
-    return ["grille.json" + (f[len("manifest"):] if f.startswith("manifest") else ": " + f) for f in found]
+    out = ["grille.json" + (f[len("manifest"):] if f.startswith("manifest") else ": " + f) for f in found]
+    # Grille before 0.7.5 kept embed settings here; say where they live now.
+    return [f + " (embedder settings now live in the Panoply settings: grille configure embedder)"
+            if "unknown key 'embed'" in f else f for f in out]
 
 
 def embed_layers(data=None):
@@ -153,14 +156,3 @@ def relay_settings(m=None):
     if isinstance(r, dict) and ((r.get("url") and r.get("model")) or r.get("fallback")):
         return r
     return None
-
-
-def host(url):
-    """`host:port` of `url`, the port explicit: what a key is confirmed for."""
-    from urllib.parse import urlparse
-    u = urlparse(url)
-    try:
-        port = u.port or {"http": 80, "https": 443}.get(u.scheme, 0)
-    except ValueError:
-        port = 0
-    return f"{(u.hostname or '').lower()}:{port}"

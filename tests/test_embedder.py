@@ -7,10 +7,10 @@ import unittest
 from pathlib import Path
 
 from tests.harness import GrilleCase
-from grille import main  # noqa: E402
-import _embed as embed  # noqa: E402
-import _settings as panoply  # noqa: E402
-from grillelib.config import write_manifest, apply_embed, manifest_findings  # noqa: E402
+from grille import main
+import _embed as embed
+import _settings as panoply
+from grillelib.config import write_manifest, apply_embed, manifest_findings
 
 
 class EmbedderTest(GrilleCase):
@@ -42,7 +42,8 @@ class EmbedderTest(GrilleCase):
             write_manifest({"embed": {"venv": "/old/v", "model": "m-old", "colour": "x"}})
             # grille.json's embed section is not read; it is flagged, never applied
             self.assertNotEqual(apply_embed()["model"][1], "grille.json", "an older grille.json model took effect")
-            self.assertTrue(any("unknown key 'embed'" in f for f in manifest_findings()), manifest_findings())
+            self.assertTrue(any("unknown key 'embed'" in f and "grille configure embedder" in f
+                                for f in manifest_findings()), manifest_findings())
             write_manifest({})
             # an unreadable shared file: nothing is overwritten
             cfg.write_text('{"embed": {"model": "x",}}')

@@ -87,7 +87,7 @@ def _relay_model(cfg, msg, deadline=None):
         key = os.environ.get(cfg["api_key_env"])
         if not key:
             raise ValueError(f"{cfg['api_key_env']} is not set")
-        host = config.host(cfg["url"])
+        host = web.host_port(cfg["url"])
         if cfg.get("key_host") != host:
             raise ValueError(f"the relay key was confirmed for {cfg.get('key_host') or 'no host'}, not {host}; "
                              f"a person confirms it with  grille configure relay --url {guard.relay(cfg['url'], 200)}")
