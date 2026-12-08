@@ -34,7 +34,7 @@ def cmd_check(a):
     print(f"pdftotext: {'ok' if ok else 'missing (brew install poppler); sift and screen need it for PDFs'}")
     print(f"pdftoppm: {'ok' if shutil.which('pdftoppm') else 'missing; only --render needs it'}")
     try:
-        sources = embed.apply_config(config.embed_layers())
+        sources = config.apply_embed()          # the path sift takes, so check reports what sift gets
         name, model = embed.resolve_backend()
         print(f"embedder: {name} ({model}" + (f"; {sources['model'][1]})" if name == "ollama" else ")"))
     except Exception as e:  # noqa: BLE001  a check reports any embedder failure and goes on
