@@ -30,10 +30,10 @@ Without one, `sift` ranks by shared words and says so. Either works:
 
 ```
 $(brew --prefix python@3.14)/bin/python3.14 -m venv ~/.panoply/venv
-~/.panoply/venv/bin/python -m pip install onnxruntime tokenizers
+~/.panoply/venv/bin/python -m pip install onnxruntime 'tokenizers<1'
 ```
 
-The model, about 314 MB, downloads into the venv on first use. A venv made for `fastembed` already holds both packages.
+The model, about 314 MB, downloads into the venv on first use. A venv made for `fastembed` already holds both packages, provided its tokenizers is older than 1.0.
 
 `PANOPLY_VENV` names another location for every piece at once; `grille configure embedder --venv PATH` names one for Grille alone, in Grille's section of `~/.panoply/config.json`. That command runs the venv's packages inside Grille, so the user runs it in their own terminal and types `yes`.
 
