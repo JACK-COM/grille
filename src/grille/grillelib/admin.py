@@ -44,7 +44,9 @@ def cmd_check(a):
     shared = panoply.load()[1]
     for finding in shared:
         print(finding)
-    cmd, withhold, why = config.score_settings()
+    cmd, withhold, why, reads_reply = config.score_plan()
+    if reads_reply:
+        why += "; a lower threshold Augur measured, carried in its reply, replaces it at run time"
     found = shutil.which(cmd[0])
     print(f"score: {' '.join(cmd)}: " + ("not on PATH; --score marks pages unscored" if not found else
           f"withholds at {withhold} ({why})" if withhold is not None else f"unscored, {why}"))

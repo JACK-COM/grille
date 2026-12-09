@@ -28,7 +28,8 @@ RELAY_TIMEOUT = 120
 
 # --score's scorer: a command taking one JSON request on stdin and printing Augur's response
 # shape, `answers.instructs_agent.noul` a probability. SCORE_WITHHOLD is calibrated for this
-# command only; any other scorer stays unscored until it has a threshold of its own. It names
+# command only, and a lower one its reply carries (Augur's record for jev and this question)
+# replaces it; any other scorer stays unscored until it has a threshold of its own. It names
 # its backend, so `augur configure backend X --default` cannot carry the threshold to X.
 DEFAULT_SCORER = ["augur", "ask", "--request", "-", "--backend", "jev", "--caller", "grille"]
 
@@ -132,25 +133,33 @@ def probability(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and 0 <= v <= 1
 
 
-def score_settings(m=None):
-    """-> (command, withhold or None, why). The default scorer carries SCORE_WITHHOLD; any
-    other command needs a threshold of its own, and a page it cannot threshold is unscored."""
+def score_plan(m=None):
+    """-> (command, withhold or None, why, reads_reply). The default scorer carries
+    SCORE_WITHHOLD and reads the reply too: a threshold Augur measured for its backend, model
+    and this question (`augur calibrate --write`) may lower it, never raise it, because the
+    low cut is a ruling on what a missed injection costs. Any other command needs a threshold
+    of its own in grille.json, and a page it cannot threshold is unscored without a call."""
     s = (load() if m is None else m).get("score")
     s = s if isinstance(s, dict) else {}
     cmd = s.get("command") or DEFAULT_SCORER
     if not (isinstance(cmd, list) and all(isinstance(x, str) and x for x in cmd)):
-        return DEFAULT_SCORER, None, "score.command in grille.json is not a list of arguments"
+        return DEFAULT_SCORER, None, "score.command in grille.json is not a list of arguments", False
     w = s.get("withhold")
     if w is not None:
         if probability(w) and w > 0:
-            return cmd, w, "threshold from grille.json"
-        return cmd, None, f"score.withhold={w!r} in grille.json is not a probability above 0"
+            return cmd, w, "threshold from grille.json", False
+        return cmd, None, f"score.withhold={w!r} in grille.json is not a probability above 0", False
     if cmd == DEFAULT_SCORER:
-        return cmd, SCORE_WITHHOLD, "the default scorer's calibrated threshold"
+        return cmd, SCORE_WITHHOLD, "the default scorer's calibrated threshold", True
     why = "no calibrated threshold for this scorer (`grille calibrate ITEMS --write`)"
     if cmd[:2] == ["augur", "ask"]:
         why += "; the default scorer pins `--backend jev`, and `grille configure score --reset` restores it"
-    return cmd, None, why
+    return cmd, None, why, False
+
+
+def score_settings(m=None):
+    """-> (command, withhold or None, why), before any reply is read."""
+    return score_plan(m)[:3]
 
 
 def relay_settings(m=None):

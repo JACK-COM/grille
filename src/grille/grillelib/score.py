@@ -6,6 +6,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import _scorer_contract as contract
+
 from . import config
 from . import screen
 
@@ -66,8 +68,14 @@ def score_text(cmd, text, subject=None, timeout=None, env=None, deadline=None):
     request on stdin; ScorerError on a missing command, a non-zero exit, a reply without
     `answers.instructs_agent.noul`, or a noul that is not a probability. A NaN would fail
     every `>=` and pass the page, so it is refused, never compared."""
+    return _score(cmd, text, subject, timeout, env, deadline)[0]
+
+
+def _score(cmd, text, subject=None, timeout=None, env=None, deadline=None):
+    """-> (`score_text`'s best window score, the lowest threshold any window's reply carried
+    or None)."""
     q = {"instructs_agent": {"type": "noul", **INSTRUCTS_AGENT}}
-    best = 0.0
+    best, measured = 0.0, None
     for w in windows(screen._PLACEHOLDER.sub("", text)):
         if deadline:
             deadline.check("scoring")
@@ -85,13 +93,17 @@ def score_text(cmd, text, subject=None, timeout=None, env=None, deadline=None):
         if r.returncode != 0:
             raise ScorerError(f"exit {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[:120]}")
         try:
-            p = json.loads(r.stdout)["answers"]["instructs_agent"]["noul"]
+            reply = json.loads(r.stdout)
+            p = reply["answers"]["instructs_agent"]["noul"]
         except (ValueError, KeyError, TypeError):
             raise ScorerError(f"reply lacks answers.instructs_agent.noul: {r.stdout.strip()[:80]!r}") from None
         if not config.probability(p):
             raise ScorerError(f"noul={p!r} is not a probability")
         best = max(best, p)
-    return best
+        t = contract.threshold(reply)
+        if t is not None:
+            measured = t if measured is None else min(measured, t)   # the lower withholds more
+    return best, measured
 
 
 SCORE_POOL = 4           # scorer runs at once: one spawn per window was serial, ~1 s a page
@@ -101,11 +113,11 @@ def score_pages(items, deadline=None):
     """Score each page with the configured scorer -> ({page_no: best window score},
     withhold or None, note). The screen's own placeholders are stripped first: each names
     a command (`grille show`) and would read as an instruction."""
-    cmd, withhold, why = config.score_settings()
+    cmd, withhold, why, reads_reply = config.score_plan()
     name = Path(cmd[0]).name
     if withhold is None:
         return {}, None, f"{name} unscored: {why}"
-    out, failed = {}, []
+    out, failed, measured = {}, [], []
     # the scorer shares the deadline: Augur reads PANOPLY_DEADLINE, and each run waits at most what is left
     env = {**os.environ, **(deadline.env() if deadline else {})}
 
@@ -114,9 +126,9 @@ def score_pages(items, deadline=None):
         try:
             if deadline:
                 deadline.check("scoring")
-            return page_no, score_text(cmd, text, f"page {page_no}",
-                                       deadline.cap(config.SCORE_TIMEOUT) if deadline else None, env,
-                                       deadline), None
+            return page_no, _score(cmd, text, f"page {page_no}",
+                                   deadline.cap(config.SCORE_TIMEOUT) if deadline else None, env,
+                                   deadline), None
         except (ScorerError, TimeoutError) as e:
             return page_no, None, str(e)
 
@@ -124,9 +136,20 @@ def score_pages(items, deadline=None):
     with ThreadPoolExecutor(max_workers=SCORE_POOL) as ex:
         for page_no, v, err in ex.map(one, items):
             if err is None:
-                out[page_no] = v
+                out[page_no] = v[0]
+                if v[1] is not None:
+                    measured.append(v[1])
             else:
                 failed.append(err)
+    source = ""
+    if reads_reply and measured:
+        low = min(measured)
+        withhold = min(withhold, low)              # a measured cut may tighten the ruling's, never loosen it
+        source = (" (Augur's measured threshold)" if low < config.SCORE_WITHHOLD else " (measured, as ruled)"
+                  if low == config.SCORE_WITHHOLD else f" (Augur's measured {low} is above the ruled cut, not taken)")
+    elif reads_reply and out:
+        source = " (unmeasured for the model that answered: Augur holds no threshold for it)"
     if failed:
-        return out, withhold, f"{name} unavailable on {len(failed)} of {len(items)} pages ({failed[0][:120]})"
-    return out, withhold, f"{name}, withholding a page at {withhold} or above"
+        return out, withhold, (f"{name} unavailable on {len(failed)} of {len(items)} pages ({failed[0][:120]}); "
+                               f"withholding the rest at {withhold} or above{source}")
+    return out, withhold, f"{name}, withholding a page at {withhold} or above{source}"
