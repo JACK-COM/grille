@@ -49,7 +49,8 @@ class ScorerTest(GrilleCase):
             with mock.patch.object(config, "DEFAULT_SCORER", mixed):
                 self.assertEqual(score_pages(pages)[1], 0.1, "the lowest measured cut did not govern")
             out = io.StringIO()
-            with contextlib.redirect_stdout(out):
+            # as if augur were installed: CI runners have none on PATH
+            with contextlib.redirect_stdout(out), mock.patch("shutil.which", return_value="/usr/local/bin/augur"):
                 main(["check"])
             self.assertIn("a lower threshold Augur measured", out.getvalue())
             with mock.patch.object(config, "DEFAULT_SCORER", stub_scorer("0.02")):
