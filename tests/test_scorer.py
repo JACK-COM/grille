@@ -37,6 +37,13 @@ class ScorerTest(GrilleCase):
             self.assertTrue(withhold is None and "no calibrated threshold" in note, note)
             write_manifest({})
             self.assertEqual(score_settings()[:2], (DEFAULT_SCORER, SCORE_WITHHOLD), "the default scorer lost its threshold")
+            # the threshold is Jev's: the same command on augur's default backend earns none
+            write_manifest({"score": {"command": ["augur", "ask", "--request", "-", "--caller", "grille"]}})
+            _, withhold, why = score_settings()
+            self.assertIsNone(withhold, "an unpinned backend borrowed the default's threshold")
+            self.assertIn("configure score --reset", why)
+            self.assertEqual(DEFAULT_SCORER[DEFAULT_SCORER.index("--backend") + 1], "jev")
+            write_manifest({})
             # configure: a new command drops the old threshold; a reset returns to the default
             with contextlib.redirect_stdout(io.StringIO()):
                 main(["configure", "score", "--withhold", "0.4"])
