@@ -11,7 +11,7 @@ pre-commit:
       run: UV_OFFLINE=1 uvx --quiet --from mypy==2.4.1 mypy || uvx --quiet --from mypy==2.4.1 mypy
     mod:
       glob: "src/grille/claude-mod/**"
-      run: npx --yes @anthropic-ai/claude-code@2.1.330 plugin test src/grille/claude-mod
+      run: make modtest
 
 # The release notes are drafted from commit subjects, so each must be one they can read.
 commit-msg:

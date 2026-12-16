@@ -41,8 +41,8 @@ jobs:
         run: python src/grille/grille.py selftest
 
   mod:
-    # The mod's register.test.ts runs under Claude Code's own test runner, pinned as in the
-    # makefile; it needs no account or key.
+    # The mod's register.test.ts runs under Claude Code's own test runner, at the
+    # version the makefile pins; it needs no account or key.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,4 +50,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Mod tests
-        run: npx --yes @anthropic-ai/claude-code@2.1.330 plugin test src/grille/claude-mod
+        run: make modtest
