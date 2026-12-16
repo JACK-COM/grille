@@ -1,10 +1,10 @@
-# Fetches a real PDF over plain http on macOS and reads it with pdftotext: the live path
-# the offline selftest's 127.0.0.1 stub cannot reach. The crash that motivated it (every
-# child dying of SIGSEGV after urllib's macOS proxy lookup on a remote http fetch) did
-# not reproduce on GitHub's macOS runner, so the regression guard is the selftest, which
-# fails any request that reaches the default opener; this job is the live smoke test.
+# Fetches a real PDF over plain http and reads it with pdftotext: the live path the
+# offline selftest's 127.0.0.1 stub cannot reach. It cannot catch the macOS crash where
+# every child process dies after urllib's proxy lookup: GitHub's macOS runner did not
+# reproduce it either. The selftest guards that one, by failing any request that reaches
+# the default opener.
 # The PDF is this repo's own fixture: raw.githubusercontent.com answers plain http with a
-# 301 to https, so the first request is still a remote http fetch through the proxy lookup.
+# 301 to https, so the fetch follows a redirect between schemes.
 # It needs the network, so it runs weekly, on demand, and when the source changes, apart
 # from the selftest. Read-only like the selftest.
 name: live-fetch
@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   http-pdf:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       URL: http://raw.githubusercontent.com/JACK-COM/grille/main/tests/fixtures/live-fetch.pdf
@@ -36,16 +36,7 @@ jobs:
       - name: Install numpy
         run: python -m pip install numpy
       - name: Install poppler
-        run: brew list poppler &>/dev/null || brew install poppler
-      - name: Does this runner reproduce the crash without the fix
-        # Informational: says whether the check below would have caught the bug here.
-        run: |
-          python -c "
-          import os, subprocess, urllib.request
-          urllib.request.urlopen(os.environ['URL'], timeout=30).read()
-          rc = subprocess.run(['/usr/bin/true']).returncode
-          print('default opener, then a child process: exit', rc, '(reproduces)' if rc < 0 else '(does not reproduce here)')
-          " || true
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - name: Fetch and read the PDF
         # which page ranks first depends on the embedder, and a runner has none; that a page
         # of the PDF came back as text is the property under test
