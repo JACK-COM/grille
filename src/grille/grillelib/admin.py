@@ -1,4 +1,4 @@
-"""The setup verbs: check the install, configure the scorer, the relay and the embedder,
+"""The setup verbs: check the install, configure the scorer, the relay, and the embedder,
 calibrate the scorer's threshold, finish an upgrade, uninstall.
 """
 import contextlib

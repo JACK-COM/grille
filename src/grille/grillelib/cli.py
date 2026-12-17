@@ -18,7 +18,7 @@ from .commands_base import Verb
 
 
 def cmd_selftest(a):
-    """Offline smoke check for `brew test`: a text and an HTML sample sifted by word overlap
+    """Offline smoke check for `brew test`: a text and an HTML sample sifted by word overlap,
     with the embedder held off, and one planted injection withheld. tests/ holds the suite.
     Grille's home is a scratch directory throughout, so the real cache is never touched."""
     import tempfile

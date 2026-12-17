@@ -1,5 +1,5 @@
 """The reading verbs: sift a document, screen it whole, show a withheld span, fetch a URL
-and sift it, verify that URLs answer.
+and sift it, and verify that URLs answer.
 """
 import json
 import http.client
@@ -115,13 +115,13 @@ def cmd_fetch(a):
 
 
 def _decoded(s):
-    """A URL as it reads: `+` a space, and decoded twice, so `%2520` hides no space either."""
+    """A URL as it reads: `+` a space, and decoded twice, so `%2520` cannot hide a space either."""
     return urllib.parse.unquote_plus(urllib.parse.unquote_plus(s))
 
 
 def server_text(s, what):
     """A string a server wrote (a URL, a reason phrase, a content type), made printable and
-    screened as the page is, decoded first so `%20` hides no space: flagged, it is named, not shown."""
+    screened as the page is, decoded first so `%20` cannot hide a space: flagged, it is named, not shown."""
     plain = guard.relay(_decoded(str(s)), 300)
     why = patterns.reasons_for(plain)
     return f"[{what} withheld: {'; '.join(why)}]" if why else guard.relay(s, 300)
@@ -157,13 +157,13 @@ def ask_args(p):
                         "questions take turns filling --pages")
     p.add_argument("--split", action="store_true",
                    help="ask each part of a compound --ask on its own: a numbered list, semicolons, "
-                        "several question marks or several lines (the WebFetch mod passes this)")
+                        "several question marks, or several lines (the WebFetch mod passes this)")
     p.add_argument("--pages", type=positive, default=rank.PAGES_DEFAULT,
                    help=f"how many to return (default {rank.PAGES_DEFAULT})")
     p.add_argument("--score", action="store_true",
                    help="score each page with the configured scorer (Augur by default) and withhold one "
                         "at its threshold or above; `grille check` names both")
-    p.add_argument("--render", action="store_true", help="write pages with no text layer as PNGs and print the paths")
+    p.add_argument("--render", action="store_true", help="write pages that lack a text layer as PNGs and print the paths")
 
 
 def positive(value):
@@ -197,6 +197,6 @@ VERBS = (
     Verb("screen", "withhold agent-addressed passages from a whole document", cmd_screen,
          lambda p: p.add_argument("file")),
     Verb("show", "print a withheld span by id", cmd_show, lambda p: p.add_argument("id")),
-    Verb("fetch", "get a URL and sift the response; no JavaScript", cmd_fetch, _fetch_args),
-    Verb("verify", "status, final address, type and redirects per URL", cmd_verify, _verify_args),
+    Verb("fetch", "get a URL and sift the response; JavaScript never runs", cmd_fetch, _fetch_args),
+    Verb("verify", "status, final address, type, and redirects per URL", cmd_verify, _verify_args),
 )
