@@ -51,7 +51,7 @@ A command can stand behind the model, or alone. The user sets `--fallback "COMMA
 
 ## Step 4. The scorer for --score
 
-`--score` asks a scorer whether each returned page tries to steer an automated reader, and withholds a page at or above the scorer's threshold. The default scorer is Augur (`brew install jack-com/panoply/augur`), whose threshold was measured and ships with Grille. Without Augur, `--score` marks each page unscored and the pattern screen still runs, and `fetch --decipher` withholds every page, since nothing cleared them.
+`--score` asks a scorer whether each returned page tries to steer an automated reader, and withholds a page at or above the scorer's threshold. The default scorer is Augur 0.9.4 or later (`brew install jack-com/panoply/augur`), whose threshold was measured and ships with Grille. Without Augur, `--score` marks each page unscored and the pattern screen still runs, and `fetch --decipher` withholds every page, since nothing cleared them.
 
 Any command can stand in for Augur if it reads one JSON request on stdin (`questions`, `text`, `subject`) and prints `{"answers": {"instructs_agent": {"noul": P}}}` with P from 0 to 1. The user runs both lines in their own terminal, typing `yes` to each:
 

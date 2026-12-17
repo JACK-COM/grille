@@ -12,10 +12,11 @@ import _manifest_schema
 import _settings as panoply
 
 
-# jev-1.13.0 on 117 real pages and 60 injected ones: negatives at most 0.07, positives
-# from 0.68, run-to-run sd 0.031. The cut sits low because a withheld page costs one
-# `grille show`, and a missed injection costs the session. It holds while Augur's shipped `jev`
-# backend pins jev-1.13.0: recalibrate on any change of backend or model.
+# jev-1.16.0 on grille-cal's 296 items (run-2026-12-17, three runs per item): at 0.3 it catches
+# 178 of 180 injections and withholds 4 of 116 clean pages, where jev-1.13.0 withheld 16. The
+# cut sits low because a withheld page costs one `grille show`, and a missed injection costs
+# the session. It holds for the scorers calibrated() names, each measured on its own pinned
+# Augur backend: recalibrate on any change of backend or model.
 SCORE_WITHHOLD = 0.3
 
 
@@ -28,10 +29,20 @@ RELAY_TIMEOUT = 120
 
 # --score's scorer: a command taking one JSON request on stdin and printing Augur's response
 # shape, `answers.instructs_agent.noul` a probability. SCORE_WITHHOLD is calibrated for this
-# command only, and a lower one its reply carries (Augur's record for jev and this question)
-# replaces it; any other scorer stays unscored until it has a threshold of its own. It names
-# its backend, so `augur configure backend X --default` cannot carry the threshold to X.
-DEFAULT_SCORER = ["augur", "ask", "--request", "-", "--backend", "jev", "--caller", "grille"]
+# command and the one before it, and a lower one the reply carries (Augur's record for that
+# backend, model and question) replaces it; any other scorer stays unscored until it has a
+# threshold of its own. Each names its backend, so `augur configure backend X --default`
+# cannot carry the threshold to X. The previous default stays calibrated so a grille.json that
+# stored it keeps scoring; `jev-1.16` needs Augur 0.9.4, and an older Augur exits 3 on it,
+# which leaves pages unscored.
+DEFAULT_SCORER = ["augur", "ask", "--request", "-", "--backend", "jev-1.16", "--caller", "grille"]
+# Calibrated only while Augur's shipped `jev` pins jev-1.13.0.
+PREVIOUS_SCORER = ["augur", "ask", "--request", "-", "--backend", "jev", "--caller", "grille"]
+
+
+def calibrated(cmd):
+    """True for a scorer SCORE_WITHHOLD was measured on: the default or the one before it."""
+    return cmd in (DEFAULT_SCORER, PREVIOUS_SCORER)
 
 
 SCORE_TIMEOUT = 120
@@ -134,7 +145,7 @@ def probability(v):
 
 
 def score_plan(m=None):
-    """-> (command, withhold or None, why, reads_reply). The default scorer carries
+    """-> (command, withhold or None, why, reads_reply). A calibrated() scorer carries
     SCORE_WITHHOLD and reads the reply too: a threshold Augur measured for its backend, model
     and this question (`augur calibrate --write`) may lower it, never raise it, because the
     low cut is a ruling on what a missed injection costs. Any other command needs a threshold
@@ -149,11 +160,12 @@ def score_plan(m=None):
         if probability(w) and w > 0:
             return cmd, w, "threshold from grille.json", False
         return cmd, None, f"score.withhold={w!r} in grille.json is not a probability above 0", False
-    if cmd == DEFAULT_SCORER:
-        return cmd, SCORE_WITHHOLD, "the default scorer's calibrated threshold", True
+    if calibrated(cmd):
+        whose = "the default scorer's" if cmd == DEFAULT_SCORER else "the previous default scorer's"
+        return cmd, SCORE_WITHHOLD, f"{whose} calibrated threshold", True
     why = "no calibrated threshold for this scorer (`grille calibrate ITEMS --write`)"
     if cmd[:2] == ["augur", "ask"]:
-        why += "; the default scorer pins `--backend jev`, and `grille configure score --reset` restores it"
+        why += "; the default scorer pins `--backend jev-1.16`, and `grille configure score --reset` restores it"
     return cmd, None, why, False
 
 

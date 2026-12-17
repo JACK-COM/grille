@@ -7,7 +7,7 @@ import unittest
 
 from tests.harness import GrilleCase, stub_scorer
 from grille import main
-from grillelib.config import DEFAULT_SCORER, SCORE_WITHHOLD, home, load, write_manifest, manifest_findings, relay_settings, score_settings, write_schema
+from grillelib.config import DEFAULT_SCORER, PREVIOUS_SCORER, SCORE_WITHHOLD, home, load, write_manifest, manifest_findings, relay_settings, score_settings, write_schema
 from grillelib.score import score_pages
 
 
@@ -96,7 +96,20 @@ class ScorerTest(GrilleCase):
             _, withhold, why = score_settings()
             self.assertIsNone(withhold, "an unpinned backend borrowed the default's threshold")
             self.assertIn("configure score --reset", why)
-            self.assertEqual(DEFAULT_SCORER[DEFAULT_SCORER.index("--backend") + 1], "jev")
+            self.assertIn("--backend jev-1.16`", why)
+            self.assertEqual(DEFAULT_SCORER[DEFAULT_SCORER.index("--backend") + 1], "jev-1.16")
+            # the previous default, stored explicitly, keeps the threshold it earned on jev-1.13.0
+            write_manifest({"score": {"command": PREVIOUS_SCORER}})
+            self.assertEqual(score_settings()[:2], (PREVIOUS_SCORER, SCORE_WITHHOLD), "the stored previous default lost its threshold")
+            # a scorer exiting 3, as an Augur too old for the backend does: pages unscored, never scored clean
+            from unittest import mock
+            import grillelib.config as config
+            refused = [sys.executable, "-c", "import sys; sys.stdin.read(); "
+                       "print(\"unavailable: unknown backend 'jev-1.16'\"); sys.exit(3)"]
+            with mock.patch.object(config, "DEFAULT_SCORER", refused):
+                write_manifest({})
+                scores, withhold, note = score_pages([(1, page)])
+                self.assertTrue(scores == {} and withhold == SCORE_WITHHOLD and "exit 3" in note, (scores, note))
             write_manifest({})
             # configure: a new command drops the old threshold; a reset returns to the default
             with contextlib.redirect_stdout(io.StringIO()):

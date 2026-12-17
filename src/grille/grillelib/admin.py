@@ -253,7 +253,7 @@ def _score_setting(a, m):
             confirmed(a, [f"run  {shlex.join(cmd)}  on every page `--score` or `fetch --decipher` reads"])
             # a threshold belongs to the scorer that earned it
             s = {"command": cmd}
-            if a.withhold is None and cmd != config.DEFAULT_SCORER:
+            if a.withhold is None and not config.calibrated(cmd):
                 print("note: this scorer has no threshold, so --score marks pages unscored "
                       "until `grille calibrate ITEMS --write` measures one")
     if a.withhold is not None:
