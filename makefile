@@ -2,7 +2,7 @@ PIECE = grille
 VERSION_FILE = src/grille/grille.py
 # The WebFetch mod's tests run under Claude Code's own runner, pinned the same way. This is
 # the one pin: the pre-commit hook and CI run `make modtest`, and `make modpin` raises it.
-CLAUDE_CODE_VERSION = 2.1.348
+CLAUDE_CODE_VERSION = 2.1.351
 include piece.mk
 .PHONY: modtest modpin
 
