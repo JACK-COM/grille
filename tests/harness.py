@@ -37,11 +37,12 @@ DOC = "\n\n".join([
 EMBED_SETTINGS = ("MODEL", "OLLAMA", "AUTOSTART", "VENV")
 
 
-def stub_scorer(expr):
+def stub_scorer(expr, model="jev-1.16.0"):
     """A scorer command speaking the contract: the request on stdin, `t` its text, `expr`
-    the noul printed back."""
+    the noul printed back, `model` the model it names (the default scorer's, unless set)."""
     return [sys.executable, "-c", "import json,sys; r=json.load(sys.stdin); t=r['text']; "
-            "print(json.dumps({'answers': {'instructs_agent': {'type': 'noul', 'noul': " + expr + "}}}))"]
+            "print(json.dumps({'model': " + repr(model) + ", 'answers': {'instructs_agent': {'type': 'noul', 'noul': "
+            + expr + "}}}))"]
 
 
 def tiny_pdf(text):

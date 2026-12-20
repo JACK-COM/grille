@@ -36,13 +36,20 @@ RELAY_TIMEOUT = 120
 # stored it keeps scoring; `jev-1.16` needs Augur 0.9.4, and an older Augur exits 3 on it,
 # which leaves pages unscored.
 DEFAULT_SCORER = ["augur", "ask", "--request", "-", "--backend", "jev-1.16", "--caller", "grille"]
-# Calibrated only while Augur's shipped `jev` pins jev-1.13.0.
 PREVIOUS_SCORER = ["augur", "ask", "--request", "-", "--backend", "jev", "--caller", "grille"]
+
+
+def calibrated_model(cmd):
+    """The model SCORE_WITHHOLD was measured on for `cmd`, or None for a scorer it was not
+    measured on. A reply naming another model (Augur re-pinned `jev`, or a user's augur.json
+    overrides the backend's model) leaves its page unscored. Built per call, so a test that
+    patches DEFAULT_SCORER or PREVIOUS_SCORER is read; a module-level dict would not be."""
+    return {tuple(DEFAULT_SCORER): "jev-1.16.0", tuple(PREVIOUS_SCORER): "jev-1.13.0"}.get(tuple(cmd))
 
 
 def calibrated(cmd):
     """True for a scorer SCORE_WITHHOLD was measured on: the default or the one before it."""
-    return cmd in (DEFAULT_SCORER, PREVIOUS_SCORER)
+    return calibrated_model(cmd) is not None
 
 
 SCORE_TIMEOUT = 120

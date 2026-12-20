@@ -71,9 +71,10 @@ def score_text(cmd, text, subject=None, timeout=None, env=None, deadline=None):
     return _score(cmd, text, subject, timeout, env, deadline)[0]
 
 
-def _score(cmd, text, subject=None, timeout=None, env=None, deadline=None):
+def _score(cmd, text, subject=None, timeout=None, env=None, deadline=None, model=None):
     """-> (`score_text`'s best window score, the lowest threshold any window's reply carried
-    or None)."""
+    or None). With `model`, a reply naming a different model raises ScorerError: the
+    threshold in force was measured on `model` and earns nothing on another."""
     q = {"instructs_agent": {"type": "noul", **INSTRUCTS_AGENT}}
     best, measured = 0.0, None
     for w in windows(screen._PLACEHOLDER.sub("", text)):
@@ -97,6 +98,9 @@ def _score(cmd, text, subject=None, timeout=None, env=None, deadline=None):
             p = reply["answers"]["instructs_agent"]["noul"]
         except (ValueError, KeyError, TypeError):
             raise ScorerError(f"reply lacks answers.instructs_agent.noul: {r.stdout.strip()[:80]!r}") from None
+        got = reply.get("model") if isinstance(reply, dict) else None
+        if model and got != model:              # a reply naming no model earns no threshold either
+            raise ScorerError(f"answered with model {str(got)[:40]!r}; the threshold was measured on {model}")
         if not config.probability(p):
             raise ScorerError(f"noul={p!r} is not a probability")
         best = max(best, p)
@@ -118,6 +122,7 @@ def score_pages(items, deadline=None):
     if withhold is None:
         return {}, None, f"{name} unscored: {why}"
     out, failed, measured = {}, [], []
+    expect = config.calibrated_model(cmd) if reads_reply else None
     # the scorer shares the deadline: Augur reads PANOPLY_DEADLINE, and each run waits at most what is left
     env = {**os.environ, **(deadline.env() if deadline else {})}
 
@@ -128,7 +133,7 @@ def score_pages(items, deadline=None):
                 deadline.check("scoring")
             return page_no, _score(cmd, text, f"page {page_no}",
                                    deadline.cap(config.SCORE_TIMEOUT) if deadline else None, env,
-                                   deadline), None
+                                   deadline, expect), None
         except (ScorerError, TimeoutError) as e:
             return page_no, None, str(e)
 
