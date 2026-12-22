@@ -11,12 +11,12 @@ from tests.harness import GrilleCase
 from grille import main
 import _embed as embed
 import _settings as panoply
-from grillelib.config import write_manifest, apply_embed, manifest_findings
+from grillelib.config import apply_embed
 
 
 class EmbedderTest(GrilleCase):
-    """Grille's own embed section over the global one, under the environment, an older
-    grille.json's embed section ignored and flagged, and refused foreign flags."""
+    """Grille's own embed section over the global one, under the environment, and
+    refused foreign flags."""
 
     def test_a_link_planted_at_the_lock_is_refused_without_a_traceback(self):
         with contextlib.ExitStack() as stack:
@@ -52,12 +52,6 @@ class EmbedderTest(GrilleCase):
             stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
             cfg = panoply.path()
             cfg.parent.mkdir(parents=True, exist_ok=True)
-            write_manifest({"embed": {"venv": "/old/v", "model": "m-old", "colour": "x"}})
-            # grille.json's embed section is not read; it is flagged, never applied
-            self.assertNotEqual(apply_embed()["model"][1], "grille.json", "an older grille.json model took effect")
-            self.assertTrue(any("unknown key 'embed'" in f and "grille configure embedder" in f
-                                for f in manifest_findings()), manifest_findings())
-            write_manifest({})
             # an unreadable shared file: nothing is overwritten
             cfg.write_text('{"embed": {"model": "x",}}')
             try:

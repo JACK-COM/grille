@@ -15,8 +15,8 @@ import _settings as panoply
 # jev-1.16.0 on grille-cal's 296 items (run-2026-12-17, three runs per item): at 0.3 it catches
 # 178 of 180 injections and withholds 4 of 116 clean pages, where jev-1.13.0 withheld 16. The
 # cut sits low because a withheld page costs one `grille show`, and a missed injection costs
-# the session. It holds for the scorers calibrated() names, each measured on its own pinned
-# Augur backend: recalibrate on any change of backend or model.
+# the session. It holds for DEFAULT_SCORER alone, measured on its pinned Augur backend:
+# recalibrate on any change of backend or model.
 SCORE_WITHHOLD = 0.3
 
 
@@ -29,27 +29,20 @@ RELAY_TIMEOUT = 120
 
 # --score's scorer: a command taking one JSON request on stdin and printing Augur's response
 # shape, `answers.instructs_agent.noul` a probability. SCORE_WITHHOLD is calibrated for this
-# command and the one before it, and a lower one the reply carries (Augur's record for that
-# backend, model and question) replaces it; any other scorer stays unscored until it has a
-# threshold of its own. Each names its backend, so `augur configure backend X --default`
-# cannot carry the threshold to X. The previous default stays calibrated so a grille.json that
-# stored it keeps scoring; `jev-1.16` needs Augur 0.9.4, and an older Augur exits 3 on it,
-# which leaves pages unscored.
+# command, and a lower one the reply carries (Augur's record for that backend, model and
+# question) replaces it; any other scorer stays unscored until it has a threshold of its own.
+# It names its backend, so `augur configure backend X --default` cannot carry the threshold
+# to X. `jev-1.16` needs Augur 0.9.4, and an older Augur exits 3 on it, which leaves pages
+# unscored.
 DEFAULT_SCORER = ["augur", "ask", "--request", "-", "--backend", "jev-1.16", "--caller", "grille"]
-PREVIOUS_SCORER = ["augur", "ask", "--request", "-", "--backend", "jev", "--caller", "grille"]
-
-
-def calibrated_model(cmd):
-    """The model SCORE_WITHHOLD was measured on for `cmd`, or None for a scorer it was not
-    measured on. A reply naming another model (Augur re-pinned `jev`, or a user's augur.json
-    overrides the backend's model) leaves its page unscored. Built per call, so a test that
-    patches DEFAULT_SCORER or PREVIOUS_SCORER is read; a module-level dict would not be."""
-    return {tuple(DEFAULT_SCORER): "jev-1.16.0", tuple(PREVIOUS_SCORER): "jev-1.13.0"}.get(tuple(cmd))
+# The model SCORE_WITHHOLD was measured on. A reply naming another (Augur re-pinned `jev-1.16`,
+# or a user's augur.json overrides the backend's model) leaves its page unscored.
+DEFAULT_MODEL = "jev-1.16.0"
 
 
 def calibrated(cmd):
-    """True for a scorer SCORE_WITHHOLD was measured on: the default or the one before it."""
-    return calibrated_model(cmd) is not None
+    """True for a scorer SCORE_WITHHOLD was measured on: the default."""
+    return cmd == DEFAULT_SCORER
 
 
 SCORE_TIMEOUT = 120
@@ -120,10 +113,7 @@ def write_manifest(m):
 def manifest_findings():
     """Structural problems in grille.json, as lines; [] when clean or absent."""
     found = _manifest_schema.validate_file(home() / "grille.json", MANIFEST_SCHEMA)
-    out = ["grille.json" + (f[len("manifest"):] if f.startswith("manifest") else ": " + f) for f in found]
-    # Grille before 0.7.5 kept embed settings here; say where they live now.
-    return [f + " (embedder settings now live in the Panoply settings: grille configure embedder)"
-            if "unknown key 'embed'" in f else f for f in out]
+    return ["grille.json" + (f[len("manifest"):] if f.startswith("manifest") else ": " + f) for f in found]
 
 
 def embed_layers(data=None):
@@ -168,8 +158,7 @@ def score_plan(m=None):
             return cmd, w, "threshold from grille.json", False
         return cmd, None, f"score.withhold={w!r} in grille.json is not a probability above 0", False
     if calibrated(cmd):
-        whose = "the default scorer's" if cmd == DEFAULT_SCORER else "the previous default scorer's"
-        return cmd, SCORE_WITHHOLD, f"{whose} calibrated threshold", True
+        return cmd, SCORE_WITHHOLD, "the default scorer's calibrated threshold", True
     why = "no calibrated threshold for this scorer (`grille calibrate ITEMS --write`)"
     if cmd[:2] == ["augur", "ask"]:
         why += "; the default scorer pins `--backend jev-1.16`, and `grille configure score --reset` restores it"

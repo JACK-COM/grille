@@ -122,7 +122,7 @@ def score_pages(items, deadline=None):
     if withhold is None:
         return {}, None, f"{name} unscored: {why}"
     out, failed, measured = {}, [], []
-    expect = config.calibrated_model(cmd) if reads_reply else None
+    expect = config.DEFAULT_MODEL if reads_reply else None
     # the scorer shares the deadline: Augur reads PANOPLY_DEADLINE, and each run waits at most what is left
     env = {**os.environ, **(deadline.env() if deadline else {})}
 
