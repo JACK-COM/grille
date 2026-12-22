@@ -55,7 +55,8 @@ class Guards(GrilleCase):
             for i in range(20):
                 c[f"k{i}"] = np.ones(3)
             c.close()
-        n = sqlite3.connect(str(path)).execute("select count(*) from v").fetchone()[0]
+        with contextlib.closing(sqlite3.connect(str(path))) as db:
+            n = db.execute("select count(*) from v").fetchone()[0]
         self.assertLess(n, 20)
 
     def test_store_sweeps_old_sessions_and_keeps_young_ones(self):  # kills the rmtree

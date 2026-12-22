@@ -42,7 +42,7 @@ class Scale(GrilleCase):
             time.sleep(0.05)
             r = pipeline.sift(str(self.f), ["engine oil?"], store.store_dir(), score=True, strict=True, deadline=d)
             self.assertIn("word overlap", r.method)
-            self.assertTrue(all("withheld" in p.body for p in r.pages), "an unscored page passed under --decipher")
+            self.assertTrue(r.pages and all("withheld" in p.body for p in r.pages), "an unscored page passed under --decipher")
             self.assertFalse(any(t in p.body for p in r.pages for t in CLEAN), "a clean line passed undeciphered")
             text, code = pipeline.decipher(r, {"url": "http://127.0.0.1:9/v1", "model": "m"}, str(self.f), d)
         self.assertEqual(code, pipeline.RELAY_FAILED)
