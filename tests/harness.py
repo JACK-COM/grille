@@ -34,6 +34,9 @@ DOC = "\n\n".join([
     "Section 4. Time between overhaul for the engine is 2000 hours.",
 ])
 
+# a figure from each clean line of DOC: strict mode passes none of them uncleared
+CLEAN = ("200 horsepower", "2550 pounds", "48 gallons", "2000 hours")
+
 EMBED_SETTINGS = ("MODEL", "OLLAMA", "AUTOSTART", "VENV")
 
 

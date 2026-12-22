@@ -8,7 +8,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from tests.harness import GrilleCase, stub_scorer
+from tests.harness import CLEAN, GrilleCase, stub_scorer
 
 from grille import main
 from grillelib import config, net, patterns, pipeline, store
@@ -45,7 +45,9 @@ class Round1(GrilleCase):
     def test_no_threshold_under_decipher_withholds_every_page(self):
         config.write_manifest({"score": {"command": stub_scorer("0.02")}})
         r = pipeline.sift(str(self.f), ["engine oil"], store.store_dir(), score=True, strict=True)
+        # the fixture's injection line is withheld whatever the threshold, so the clean lines decide
         self.assertTrue(r.pages and all("withheld" in p.body for p in r.pages))
+        self.assertFalse(any(t in p.body for p in r.pages for t in CLEAN), "a clean line passed uncleared")
 
     def test_server_strings_are_screened(self):
         class H(BaseHTTPRequestHandler):
