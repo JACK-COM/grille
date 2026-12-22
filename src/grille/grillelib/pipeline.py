@@ -13,7 +13,6 @@ import _guard as guard
 
 from . import htmltext
 from . import patterns
-from .chunk import CHUNK_TEXT  # noqa: F401  (kept beside the other sizes a reader looks for)
 from . import documents
 from .documents import acquire, render_pages
 from .question import tags, split_prompt, topic_parts
