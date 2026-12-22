@@ -8,7 +8,7 @@ pre-commit:
     lint:
       run: make lint
     typecheck:
-      run: UV_OFFLINE=1 uvx --quiet --from mypy==2.4.1 mypy || uvx --quiet --from mypy==2.4.1 mypy
+      run: make typecheck
     mod:
       glob: "src/grille/claude-mod/**"
       run: make modtest
