@@ -149,6 +149,13 @@ class Guards(GrilleCase):
             main(["screen", str(self.f)])
         self.assertIn("grille.json has problems", err.getvalue())
 
+    def test_strict_withholds_a_scored_page_with_no_threshold(self):  # kills dropping `or threshold is None`
+        f = self.d / "clean.txt"
+        f.write_text("The engine TBO is 2000 hours.\n")
+        with mock.patch.object(pipeline, "score_pages", lambda items, deadline=None: ({n: 0.02 for n, _ in items}, None, "")):
+            r = pipeline.sift(str(f), ["engine TBO"], store.store_dir(), score=True, strict=True)
+        self.assertTrue(r.pages and all("2000 hours" not in p.body for p in r.pages), r.pages)
+
     def test_strict_withholds_a_clean_page_the_scorer_cannot_clear(self):  # kills `unread = False`
         from tests.harness import stub_scorer
         from grillelib import config
