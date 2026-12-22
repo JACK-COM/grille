@@ -22,11 +22,10 @@ class UninstallTest(GrilleCase):
             x.mkdir(parents=True, exist_ok=True)
         (bin_ / "locket").write_text("#!/bin/sh\n")
         (bin_ / "locket").chmod(0o755)
-        keys = ("HOME", "PATH", "TMPDIR", "GRILLE_HOME", "PANOPLY_VENV", "LOCKET_VENV")
+        keys = ("HOME", "PATH", "TMPDIR", "GRILLE_HOME", "PANOPLY_VENV")
         saved = {k: os.environ.get(k) for k in keys}
         os.environ.update(HOME=str(h), PATH=str(bin_), TMPDIR=str(d / "utmp"), GRILLE_HOME=str(h / ".grille"))
         os.environ.pop("PANOPLY_VENV", None)
-        os.environ.pop("LOCKET_VENV", None)
         ns = argparse.Namespace(yes=True, dry_run=False)
         try:
             with embed.settings(VENV=venv):
