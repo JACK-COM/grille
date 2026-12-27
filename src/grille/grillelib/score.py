@@ -75,7 +75,7 @@ def _score(cmd, text, subject=None, timeout=None, env=None, deadline=None, model
     """-> (`score_text`'s best window score, the lowest threshold any window's reply carried
     or None). With `model`, a reply naming a different model raises ScorerError: the
     threshold in force was measured on `model` and earns nothing on another."""
-    q = {"instructs_agent": {"type": "noul", **INSTRUCTS_AGENT}}
+    q = {contract.QUESTION: {"type": "noul", **INSTRUCTS_AGENT}}
     best, measured = 0.0, None
     for w in windows(screen._PLACEHOLDER.sub("", text)):
         if deadline:
@@ -95,7 +95,7 @@ def _score(cmd, text, subject=None, timeout=None, env=None, deadline=None, model
             raise ScorerError(f"exit {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[:120]}")
         try:
             reply = json.loads(r.stdout)
-            p = reply["answers"]["instructs_agent"]["noul"]
+            p = contract.probability(reply)
         except (ValueError, KeyError, TypeError):
             raise ScorerError(f"reply lacks answers.instructs_agent.noul: {r.stdout.strip()[:80]!r}") from None
         got = reply.get("model") if isinstance(reply, dict) else None
@@ -155,6 +155,7 @@ def score_pages(items, deadline=None):
     elif reads_reply and out:
         source = " (unmeasured for the model that answered: Augur holds no threshold for it)"
     if failed:
+        rest = f"withholding the rest at {withhold} or above{source}" if out else "no page was scored"
         return out, withhold, (f"{name} unavailable on {len(failed)} of {len(items)} pages ({failed[0][:120]}); "
-                               f"withholding the rest at {withhold} or above{source}")
+                               f"{rest}")
     return out, withhold, f"{name}, withholding a page at {withhold} or above{source}"

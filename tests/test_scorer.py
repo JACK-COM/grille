@@ -121,6 +121,8 @@ class ScorerTest(GrilleCase):
                 write_manifest({})
                 scores, _, note = score_pages([(1, page)])
                 self.assertTrue(scores == {} and "measured on jev-1.16.0" in note, (scores, note))
+                self.assertIn("no page was scored", note)
+                self.assertNotIn("withholding", note)
             # a reply naming no model, or a non-string one, earns no threshold either
             for odd in (named(None), named(5), named("", key="'x': ")):
                 with mock.patch.object(config, "DEFAULT_SCORER", odd):
