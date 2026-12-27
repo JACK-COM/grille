@@ -44,6 +44,16 @@ class EmbedderTest(GrilleCase):
         self.assertIn("embedder: onnx (m)", out.getvalue())
         self.assertNotIn("none reachable", out.getvalue())
 
+    def test_check_names_the_command_that_repairs_the_virtualenv(self):
+        """The one line a person gets when the venv's packages are too old, command included."""
+        out = io.StringIO()
+        fix = "/Users/someone/.panoply/venv/bin/python -m pip install 'tokenizers>=1,<2'"
+        with embed.settings(_ACTIVE=None, AUTOSTART=False, OLLAMA="http://127.0.0.1:1", VENV=Path(self.d)), \
+                mock.patch.object(embed, "onnx_status", return_value=(False, fix)), \
+                mock.patch("grillelib.admin.config.apply_embed", return_value={}), contextlib.redirect_stdout(out):
+            main(["check"])
+        self.assertIn(fix, out.getvalue())
+
     def test_embed_settings(self):
         """Every layer of the embed settings, end to end."""
         with contextlib.ExitStack() as stack:
