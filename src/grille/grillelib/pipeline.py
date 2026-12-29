@@ -201,6 +201,9 @@ def decipher(r: SiftResult, cfg: dict, file: str, deadline=None) -> Tuple[str, i
     out.append(f"relayed by {who}; {len(kept)} line{'s' if len(kept) != 1 else ''} verified verbatim "
                f"against the screened pages\n")
     out.append("\n".join(kept) if kept else "nothing verbatim came back")
+    if kept and len(r.questions) > 1:           # the reply ties no line to a question, so a gap would read as an answer
+        out.append(f"\n{len(r.questions)} questions went to the relay, and grille cannot tell which of them these lines "
+                   "answer: check each, and ask one with no answer here again on its own")
     if dropped:
         line, _ = hold("\n".join(dropped), ["relay line not verbatim in the screened pages"], file, 0, r.store)
         out.append(line)
